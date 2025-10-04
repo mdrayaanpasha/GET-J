@@ -1,0 +1,44 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: jhelper-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: jhelper
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: jhelperdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./SERVER
+      dockerfile: Dockerfile
+    container_name: jhelper-ser
+    restart: always
+    env_file:
+      - ./SERVER/.env
+    environment:
+      DATABASE_URL: postgres://jhelper:secret@postgres:5432/jhelperdb
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+
+  frontend:
+    build:
+      context: ./CLIENT/app
+      dockerfile: Dockerfile
+    container_name: jhelper-cli
+    restart: always
+    ports:
+      - "3001:3001"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
